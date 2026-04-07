@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Wealth Track Pro</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--tg-theme-bg-color, #0f0f0f);
+            color: var(--tg-theme-text-color, #ffffff);
+            padding: 16px;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .total-card {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 32px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .total-label {
+            font-size: 13px;
+            opacity: 0.6;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .total-amount {
+            font-size: 44px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            letter-spacing: -1px;
+        }
+
+        .daily-stats {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding: 12px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .stat-card {
+            flex: 1;
+            background: rgba(255,255,255,0.03);
+            border-radius: 16px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            opacity: 0.5;
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .positive { color: #00d26a; }
+        .negative { color: #ff4757; }
+
+        .currency-selector {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 12px 14px;
+            border-radius: 16px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .chart-section {
+            background: rgba(255,255,255,0.03);
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .pie-container {
+            position: relative;
+            height: 200px;
+            margin-bottom: 16px;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+            font-size: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .asset-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .asset-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .asset-name {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .asset-code {
+            font-size: 11px;
+            opacity: 0.5;
+            font-family: monospace;
+            margin-left: 8px;
+        }
+
+        .asset-price {
+            font-size: 12px;
+            opacity: 0.6;
+            margin-bottom: 10px;
+        }
+
+        .asset-controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .asset-input {
+            flex: 2;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            background: rgba(255,255,255,0.05);
+            color: white;
+            font-size: 16px;
+        }
+
+        .asset-input:focus {
+            outline: none;
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .asset-value {
+            flex: 1;
+            font-weight: 700;
+            font-size: 16px;
+            text-align: right;
+            color: #00d26a;
+        }
+
+        .delete-btn {
+            background: rgba(255,71,87,0.1);
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            color: #ff4757;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .add-button {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border: 1px dashed rgba(255,255,255,0.3);
+            padding: 14px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: 500;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding: 12px;
+            font-size: 10px;
+            opacity: 0.4;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .updating {
+            animation: pulse 0.8s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="total-card">
+            <div class="total-label">💰 ОБЩИЙ КАПИТАЛ</div>
+            <div class="total-amount" id="totalAmount">0.00</div>
+            
+            <div class="daily-stats">
+                <div class="stat-card">
+                    <div class="stat-label">За 24ч</div>
+                    <div class="stat-value" id="changePercent">0%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Прибыль/Убыток</div>
+                    <div class="stat-value" id="changeAmount">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Активов</div>
+                    <div class="stat-value" id="assetsCount">0</div>
+                </div>
+            </div>
+            
+            <select class="currency-selector" id="displayCurrency">
+                <option value="USD">🇺🇸 Доллар США (USD)</option>
+                <option value="UAH">🇺🇦 Гривна (UAH)</option>
+                <option value="GEL">🇬🇪 Лари (GEL)</option>
+                <option value="CNY">🇨🇳 Юань (CNY)</option>
+            </select>
+        </div>
+
+        <div class="chart-section">
+            <div class="section-title">📊 Распределение капитала</div>
+            <div class="pie-container">
+                <canvas id="portfolioChart"></canvas>
+            </div>
+            <div id="legend" class="legend"></div>
+        </div>
+
+        <div id="assetsList"></div>
+
+        <button class="add-button" onclick="addAsset()">+ Добавить актив</button>
+        
+        <div class="status-bar">
+            <span id="updateTime">🔄 Загрузка...</span>
+            <span id="lastUpdateStatus">💰 Цены в реальном времени</span>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        const STORAGE_KEY = 'wealth_track_data_v3';
+        
+        // ПРАВИЛЬНЫЕ КУРСЫ: сколько стоит 1 ЕДИНИЦА валюты в USD
+        // 1 доллар = 1 USD
+        // 1 гривна = 0.023 USD (то есть 43 гривны = 1 доллар)
+        // 1 лари = 0.37 USD (то есть 2.7 лари = 1 доллар)
+        // 1 юань = 0.14 USD (то есть 7 юаней = 1 доллар)
+        let currentPrices = {
+            USD: 1,        // 1 USD = 1 USD
+            UAH: 0.023,    // 1 гривна = 0.023 USD (43 UAH = 1 USD)
+            GEL: 0.37,     // 1 лари = 0.37 USD (2.7 GEL = 1 USD)
+            CNY: 0.14,     // 1 юань = 0.14 USD (7 CNY = 1 USD)
+            USDT: 1,       // 1 USDT = 1 USD
+            PAXG: 2650     // 1 PAXG = 2650 USD
+        };
+        
+        let assets = [];
+        let previousTotalUSD = 0;
+        let chart = null;
+        let updateInterval = null;
+
+        function loadAssets() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                assets = JSON.parse(saved);
+            } else {
+                assets = [
+                    { currency: 'USD', amount: 500, name: 'Доллары наличные' },
+                    { currency: 'UAH', amount: 15000, name: 'Гривны' },
+                    { currency: 'GEL', amount: 400, name: 'Лари' },
+                    { currency: 'CNY', amount: 800, name: 'Юани' },
+                    { currency: 'USDT', amount: 200, name: 'USDT' },
+                    { currency: 'PAXG', amount: 0.25, name: 'PAX Gold' }
+                ];
+            }
+            
+            const savedTotal = localStorage.getItem('previous_total_usd');
+            if (savedTotal) {
+                previousTotalUSD = parseFloat(savedTotal);
+            }
+        }
+
+        function saveAssets() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
+            document.getElementById('assetsCount').innerHTML = assets.length;
+        }
+
+        // ПРАВИЛЬНЫЙ РАСЧЁТ: amount * цена_в_usd
+        function calculateTotalInUSD() {
+            let total = 0;
+            for (const asset of assets) {
+                const price = currentPrices[asset.currency];
+                if (price && asset.amount) {
+                    total += asset.amount * price;
+                }
+            }
+            return total;
+        }
+
+        // Конвертация из USD в целевую валюту
+        function convertFromUSD(usdAmount, targetCurrency) {
+            if (targetCurrency === 'USD') return usdAmount;
+            const rate = currentPrices[targetCurrency];
+            if (!rate || rate === 0) return usdAmount;
+            return usdAmount / rate;
+        }
+
+        async function fetchRealTimePrices() {
+            try {
+                const statusElem = document.getElementById('updateTime');
+                statusElem.innerHTML = '🔄 Обновление...';
+                statusElem.classList.add('updating');
+                
+                // Получаем актуальные курсы с API (сколько 1 USD стоит в других валютах)
+                const fiatResponse = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+                const fiatData = await fiatResponse.json();
+                
+                // ПРАВИЛЬНО: 1 UAH = 1 / (курс из API) USD
+                currentPrices.UAH = 1 / (fiatData.rates.UAH || 43);
+                currentPrices.GEL = 1 / (fiatData.rates.GEL || 2.7);
+                currentPrices.CNY = 1 / (fiatData.rates.CNY || 7.2);
+                currentPrices.USD = 1;
+                
+                // Криптовалюты
+                const cryptoResponse = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tether,pax-gold&vs_currencies=usd');
+                const cryptoData = await cryptoResponse.json();
+                
+                currentPrices.USDT = 1;
+                if (cryptoData['pax-gold']) {
+                    currentPrices.PAXG = cryptoData['pax-gold'].usd;
+                }
+                
+                renderAssets();
+                
+                const now = new Date();
+                statusElem.innerHTML = `✅ ${now.toLocaleTimeString()}`;
+                setTimeout(() => statusElem.classList.remove('updating'), 500);
+                
+            } catch (error) {
+                console.error('Ошибка:', error);
+                document.getElementById('updateTime').innerHTML = '⚠️ Ошибка, кэш';
+                renderAssets();
+            }
+        }
+
+        function calculateDailyChanges() {
+            const currentTotal = calculateTotalInUSD();
+            let changeUSD = currentTotal - previousTotalUSD;
+            let changePercent = previousTotalUSD > 0 ? (changeUSD / previousTotalUSD) * 100 : 0;
+            
+            if (previousTotalUSD === 0) {
+                changeUSD = 0;
+                changePercent = 0;
+            }
+            
+            return { changeUSD, changePercent, currentTotal };
+        }
+
+        function updateStatsDisplay() {
+            const { changeUSD, changePercent, currentTotal } = calculateDailyChanges();
+            const isPositive = changeUSD >= 0;
+            
+            const percentElem = document.getElementById('changePercent');
+            const amountElem = document.getElementById('changeAmount');
+            
+            percentElem.className = isPositive ? 'positive' : 'negative';
+            amountElem.className = isPositive ? 'positive' : 'negative';
+            
+            percentElem.innerHTML = `${isPositive ? '↑' : '↓'} ${Math.abs(changePercent).toFixed(2)}%`;
+            amountElem.innerHTML = `${isPositive ? '+' : '-'}$${Math.abs(changeUSD).toFixed(2)}`;
+            
+            const displayCurr = document.getElementById('displayCurrency').value;
+            const totalInDisplay = convertFromUSD(currentTotal, displayCurr);
+            const symbols = { USD: '$', UAH: '₴', GEL: '₾', CNY: '¥' };
+            
+            const totalElem = document.getElementById('totalAmount');
+            totalElem.innerHTML = `${symbols[displayCurr] || '$'} ${totalInDisplay.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            
+            localStorage.setItem('previous_total_usd', currentTotal.toString());
+            previousTotalUSD = currentTotal;
+        }
+
+        function updateChart() {
+            const portfolioData = [];
+            const labels = [];
+            const colors = ['#00d26a', '#667eea', '#f093fb', '#f5576c', '#4facfe', '#43e97b', '#fa709a', '#fee140'];
+            const totalUSD = calculateTotalInUSD();
+            
+            for (let i = 0; i < assets.length; i++) {
+                const asset = assets[i];
+                const valueUSD = asset.amount * (currentPrices[asset.currency] || 0);
+                if (valueUSD > 0.01) {
+                    portfolioData.push(valueUSD);
+                    labels.push(`${asset.name || asset.currency}`);
+                }
+            }
+            
+            const ctx = document.getElementById('portfolioChart').getContext('2d');
+            
+            if (chart) chart.destroy();
+            
+            if (portfolioData.length > 0) {
+                chart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: portfolioData,
+                            backgroundColor: colors.slice(0, portfolioData.length),
+                            borderWidth: 0,
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const value = context.raw;
+                                        const percent = ((value / totalUSD) * 100).toFixed(1);
+                                        return `${context.label}: $${value.toFixed(2)} (${percent}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
+                });
+                
+                const legendDiv = document.getElementById('legend');
+                legendDiv.innerHTML = portfolioData.map((data, idx) => {
+                    const percent = ((data / totalUSD) * 100).toFixed(1);
+                    return `
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: ${colors[idx % colors.length]}"></div>
+                            <span>${assets[idx].name || assets[idx].currency}</span>
+                            <span style="opacity:0.6;">${percent}%</span>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                document.getElementById('legend').innerHTML = '<div style="text-align:center;opacity:0.5;">Нет данных</div>';
+            }
+        }
+
+        function renderAssets() {
+            const container = document.getElementById('assetsList');
+            const displayCurr = document.getElementById('displayCurrency').value;
+            const totalUSD = calculateTotalInUSD();
+            
+            if (assets.length === 0) {
+                container.innerHTML = '<div style="text-align:center;padding:60px 20px;opacity:0.4;">💼 Добавьте активы</div>';
+                return;
+            }
+            
+            const symbols = { USD: '$', UAH: '₴', GEL: '₾', CNY: '¥', USDT: '₮', PAXG: '🥇' };
+            
+            container.innerHTML = assets.map((asset, index) => {
+                const valueUSD = asset.amount * (currentPrices[asset.currency] || 0);
+                let valueInDisplay = valueUSD;
+                if (displayCurr !== 'USD') {
+                    valueInDisplay = convertFromUSD(valueUSD, displayCurr);
+                }
+                
+                const percentOfTotal = totalUSD > 0 ? (valueUSD / totalUSD) * 100 : 0;
+                const currentPrice = currentPrices[asset.currency] || 0;
+                
+                return `
+                    <div class="asset-card">
+                        <div class="asset-header">
+                            <div>
+                                <span class="asset-name">${asset.name || asset.currency}</span>
+                                <span class="asset-code">${asset.currency}</span>
+                            </div>
+                            <button class="delete-btn" onclick="deleteAsset(${index})">✕</button>
+                        </div>
+                        <div class="asset-price">1 ${asset.currency} = $${currentPrice.toFixed(4)} USD</div>
+                        <div class="asset-controls">
+                            <input type="number" class="asset-input" value="${asset.amount}" 
+                                   onchange="updateAmount(${index}, this.value)" step="any">
+                            <div class="asset-value">${symbols[displayCurr] || '$'} ${valueInDisplay.toFixed(2)} <span style="font-size:11px;opacity:0.5;">(${percentOfTotal.toFixed(1)}%)</span></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateStatsDisplay();
+            updateChart();
+        }
+        
+        function updateAmount(index, newAmount) {
+            assets[index].amount = parseFloat(newAmount) || 0;
+            saveAssets();
+            renderAssets();
+        }
+        
+        function deleteAsset(index) {
+            assets.splice(index, 1);
+            saveAssets();
+            renderAssets();
+        }
+        
+        function addAsset() {
+            const currency = prompt('Валюта (USD, UAH, GEL, CNY, USDT, PAXG):', 'USD');
+            if (!currency) return;
+            
+            const name = prompt('Название:', currency.toUpperCase());
+            const amount = prompt('Количество:', '0');
+            if (amount === null) return;
+            
+            assets.push({
+                currency: currency.toUpperCase(),
+                amount: parseFloat(amount) || 0,
+                name: name || currency.toUpperCase()
+            });
+            saveAssets();
+            renderAssets();
+        }
+        
+        document.getElementById('displayCurrency').addEventListener('change', () => {
+            renderAssets();
+        });
+        
+        loadAssets();
+        fetchRealTimePrices();
+        saveAssets();
+        
+        if (updateInterval) clearInterval(updateInterval);
+        updateInterval = setInterval(fetchRealTimePrices, 15000);
+        
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('previous_total_usd', calculateTotalInUSD().toString());
+        });
+    </script>
+</body>
+</html>
